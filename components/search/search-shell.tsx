@@ -1052,7 +1052,7 @@ function ResultRow({
   const matchedTokenIndex = hasArabicContext
     ? Math.min(Math.max(rawMatchedTokenIndex, 0), verseArabicTokens.length - 1)
     : 0;
-  const contextWindow = compact ? 2 : 4;
+  const contextWindow = compact ? 2 : 3;
   const contextStart = hasArabicContext ? Math.max(matchedTokenIndex - contextWindow, 0) : 0;
   const contextEnd = hasArabicContext
     ? Math.min(matchedTokenIndex + contextWindow + 1, verseArabicTokens.length)
@@ -1060,90 +1060,99 @@ function ResultRow({
   const contextTokens = hasArabicContext ? verseArabicTokens.slice(contextStart, contextEnd) : [entry.tokenArabic];
 
   return (
-    <div className={cn("rounded-md border p-3", compact && "border-dashed p-2")}>
+    <div className={cn("rounded-md border px-2.5 py-2", compact && "border-dashed px-2 py-1.5")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <Badge variant="outline" className="tabular-nums">
             {location}
           </Badge>
           <span className="font-arabic text-xl leading-none">{entry.tokenArabic}</span>
-          <span className="text-sm text-muted-foreground">{entry.phonetic}</span>
+          <span className="truncate text-sm text-muted-foreground">{entry.phonetic}</span>
+          {entry.lemmas.slice(0, 2).map((lemma) => (
+            <Badge
+              key={`lemma-${lemma.key}`}
+              variant="outline"
+              style={{
+                borderColor: getLinguisticToneColor("noun", 0.5),
+                backgroundColor: getLinguisticToneColor("noun", 0.14),
+                color: getLinguisticToneColor("noun"),
+              }}
+            >
+              LEM: {lemma.key}
+            </Badge>
+          ))}
         </div>
         <Button variant="ghost" size="sm" onClick={() => onOpenReader(readerHref)}>
           Open in reader
           <ArrowRight className="size-4" aria-hidden="true" />
         </Button>
       </div>
-      <div className="mt-2 rounded-md border bg-muted/40 px-2.5 py-2">
-        <p dir="rtl" className="font-arabic text-right text-xl leading-relaxed text-pretty">
-          {hasArabicContext && contextStart > 0 && (
-            <span className="px-1 text-muted-foreground/80">…</span>
-          )}
-          {contextTokens.map((token, index) => {
-            const absoluteIndex = hasArabicContext ? contextStart + index : index;
-            const isMatch = absoluteIndex === matchedTokenIndex;
 
-            return (
-              <span
-                key={`${location}-context-${absoluteIndex}`}
-                className={cn(
-                  "mx-0.5 inline-block rounded px-1 py-0.5",
-                  isMatch ? "bg-sky-500/20 text-sky-700 dark:text-sky-300" : "text-foreground",
-                )}
-              >
-                {token}
-              </span>
-            );
-          })}
-          {hasArabicContext && contextEnd < verseArabicTokens.length && (
-            <span className="px-1 text-muted-foreground/80">…</span>
-          )}
-        </p>
-      </div>
-      <p className="mt-2 text-sm text-pretty">{highlightQuery(entry.gloss, queryText)}</p>
-      {entry.verseTranslation && (
-        <p className="mt-1 text-xs text-muted-foreground text-pretty">
-          {highlightQuery(entry.verseTranslation, queryText)}
-        </p>
-      )}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {entry.lemmas.slice(0, 3).map((lemma) => (
-          <Badge
-            key={`lemma-${lemma.key}`}
-            variant="outline"
-            style={{
-              borderColor: getLinguisticToneColor("noun", 0.5),
-              backgroundColor: getLinguisticToneColor("noun", 0.14),
-              color: getLinguisticToneColor("noun"),
-            }}
-          >
-            LEM: {lemma.key}
-          </Badge>
-        ))}
-        {entry.roots.slice(0, 3).map((root) => (
-          <Badge
-            key={`root-${root.key}`}
-            variant="outline"
-            style={{
-              borderColor: getLinguisticToneColor("verb", 0.5),
-              backgroundColor: getLinguisticToneColor("verb", 0.14),
-              color: getLinguisticToneColor("verb"),
-            }}
-          >
-            ROOT: {root.key}
-          </Badge>
-        ))}
-      </div>
-      {showMorphology && (
-        <div className="mt-2 space-y-1">
-          <p className="text-xs text-muted-foreground">POS: {entry.posTags.join(", ") || "-"}</p>
-          {entry.morphology.length > 0 && (
+      <div className={cn("mt-1.5 grid gap-1.5 lg:grid-cols-2 lg:gap-2 lg:items-start", compact && "gap-1")}>
+        <div className="space-y-1.5">
+          <div className="rounded-md border bg-muted/40 px-2 py-1.5">
+            <p dir="rtl" className="font-arabic text-right text-lg leading-relaxed text-pretty lg:text-xl">
+              {hasArabicContext && contextStart > 0 && (
+                <span className="px-1 text-muted-foreground/80">…</span>
+              )}
+              {contextTokens.map((token, index) => {
+                const absoluteIndex = hasArabicContext ? contextStart + index : index;
+                const isMatch = absoluteIndex === matchedTokenIndex;
+
+                return (
+                  <span
+                    key={`${location}-context-${absoluteIndex}`}
+                    className={cn(
+                      "mx-0.5 inline-block rounded px-1 py-0.5 text-foreground",
+                      isMatch && "font-medium",
+                    )}
+                  >
+                    {token}
+                  </span>
+                );
+              })}
+              {hasArabicContext && contextEnd < verseArabicTokens.length && (
+                <span className="px-1 text-muted-foreground/80">…</span>
+              )}
+            </p>
+          </div>
+          {entry.verseTranslation && (
             <p className="text-xs text-muted-foreground text-pretty">
-              Morphology: {entry.morphology.slice(0, 4).join(" | ")}
+              {highlightQuery(entry.verseTranslation, queryText)}
             </p>
           )}
         </div>
-      )}
+
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium text-pretty">{highlightQuery(entry.gloss, queryText)}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {entry.roots.slice(0, 3).map((root) => (
+              <Badge
+                key={`root-${root.key}`}
+                variant="outline"
+                style={{
+                  borderColor: getLinguisticToneColor("verb", 0.5),
+                  backgroundColor: getLinguisticToneColor("verb", 0.14),
+                  color: getLinguisticToneColor("verb"),
+                }}
+              >
+                ROOT: {root.key}
+              </Badge>
+            ))}
+          </div>
+
+          {showMorphology && (
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">POS: {entry.posTags.join(", ") || "-"}</p>
+              {entry.morphology.length > 0 && (
+                <p className="text-xs text-muted-foreground text-pretty">
+                  Morphology: {entry.morphology.slice(0, 4).join(" | ")}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
